@@ -8,7 +8,11 @@ if dll_dir.exists():
 import speech_recognition as sr
 import webbrowser
 import pyttsx3
-
+import musiclibrary
+import requests
+from dotenv import load_dotenv
+load_dotenv()
+NEWS_API_KEY = os.getenv("NEWS_API_KEY")
 
 def speak(text):
     print("Jarvis says:", text)
@@ -20,6 +24,7 @@ def speak(text):
 
 def processCommand(c):
     c = c.lower()
+
     if "stop" in c or "exit" in c:
         speak("Goodbye")
         raise SystemExit
@@ -32,6 +37,37 @@ def processCommand(c):
     elif "open facebook" in c:
         webbrowser.open("https://facebook.com")
 
+    elif c.startswith("play"):
+        song = c.split(" ", 1)[1]
+        link = musiclibrary.music[song]
+        webbrowser.open(link)
+    
+    elif "news" in c:
+        url = "https://newsapi.org/v2/top-headlines"
+
+        if not NEWS_API_KEY:
+            speak("News API key is missing")
+            return
+
+        r = requests.get(
+            url,
+            params={"country": "us", "pageSize": 5},
+            headers={"X-Api-Key": NEWS_API_KEY},
+            timeout=10
+        )
+        print("Status code:", r.status_code)
+        print("Response:", r.text)
+        
+
+        if r.status_code == 200:
+            data = r.json()
+            articles = data.get("articles", [])
+
+            for article in articles:
+                speak(article["title"])
+        else:
+            speak("Sorry, unable to fetch news")
+            print("Error:", r.status_code, r.text)
 
 if __name__ == "__main__":
     speak("Initializing Jarvis")
