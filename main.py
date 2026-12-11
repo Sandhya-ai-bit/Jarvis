@@ -11,6 +11,8 @@ import pyttsx3
 import musiclibrary
 import requests
 from dotenv import load_dotenv
+from clients import ask_openai
+
 load_dotenv()
 NEWS_API_KEY = os.getenv("NEWS_API_KEY")
 
@@ -41,6 +43,7 @@ def processCommand(c):
         song = c.split(" ", 1)[1]
         link = musiclibrary.music[song]
         webbrowser.open(link)
+
     
     elif "news" in c:
         url = "https://newsapi.org/v2/top-headlines"
@@ -55,9 +58,6 @@ def processCommand(c):
             headers={"X-Api-Key": NEWS_API_KEY},
             timeout=10
         )
-        print("Status code:", r.status_code)
-        print("Response:", r.text)
-        
 
         if r.status_code == 200:
             data = r.json()
@@ -68,6 +68,13 @@ def processCommand(c):
         else:
             speak("Sorry, unable to fetch news")
             print("Error:", r.status_code, r.text)
+
+
+    else:
+        # Let OpenAI handle the request
+        response = ask_openai(c)
+        speak(response)
+
 
 if __name__ == "__main__":
     speak("Initializing Jarvis")
@@ -94,6 +101,7 @@ if __name__ == "__main__":
                 command = r.recognize_google(audio)
                 print("Command:", command)
                 processCommand(command)
+
 
         except sr.WaitTimeoutError:
             pass  # nobody spoke, just loop again
